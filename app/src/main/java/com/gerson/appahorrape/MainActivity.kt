@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.gerson.appahorrape.ui.screens.auth.LoginScreen
-import com.gerson.appahorrape.ui.screens.auth.RegisterScreen
 import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 
 class MainActivity : ComponentActivity() {
