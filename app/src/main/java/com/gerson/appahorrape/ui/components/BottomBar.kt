@@ -20,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gerson.appahorrape.navigation.BottomNavItem
+import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
+import androidx.compose.ui.tooling.preview.Preview
+import com.gerson.appahorrape.navigation.BottomNavItem
 
 @Composable
 fun BottomBar(
@@ -47,7 +49,7 @@ fun BottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 10.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -75,5 +77,15 @@ fun BottomBar(
                 }
             }
         }
+    }
+}
+@Preview(showBackground = true)
+@Composable
+private fun BottomBarPreview() {
+    AppAhorraPeTheme {
+        BottomBar(
+            currentRoute = BottomNavItem.Search.route,
+            onItemClick = {}
+        )
     }
 }
