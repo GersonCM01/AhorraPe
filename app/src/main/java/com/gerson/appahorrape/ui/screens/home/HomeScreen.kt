@@ -1,30 +1,24 @@
 package com.gerson.appahorrape.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,17 +27,18 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.components.BottomBar
 import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
@@ -59,18 +54,13 @@ import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
 fun HomeScreen() {
     var searchText by rememberSaveable { mutableStateOf("") }
 
-    val recentSearches = remember {
-        listOf("Aji-no-men de pollo", "Leche Entera", "Papel Higiénico")
-    }
-
     Scaffold(
         containerColor = Background,
-        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             BottomBar(
                 currentRoute = BottomNavItem.Search.route,
                 onItemClick = { _ ->
-                    // ACA SE COLOCA LA NAVEGACION DEL BOTTOM NAV
+                    // luego aquí pondrás navegación real
                 }
             )
         }
@@ -81,37 +71,30 @@ fun HomeScreen() {
                 .background(Background)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
             HomeTopBar()
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer16()
 
             HeroTitle()
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer20()
 
             SearchBox(
                 value = searchText,
                 onValueChange = { searchText = it }
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer24()
 
             SectionTitle("Explorar Categorías")
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer12()
 
             CategoriesGrid()
 
-            Spacer(modifier = Modifier.height(28.dp))
-
-            RecentSearchesSection(recentSearches)
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer24()
         }
     }
 }
@@ -121,53 +104,49 @@ private fun HomeTopBar() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding(),
+            .statusBarsPadding()
+            .padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = "☰",
             color = Primary,
-            fontSize = 22.sp,
-            modifier = Modifier.padding(end = 14.dp)
+            fontSize = 22.sp
         )
 
-        Text(
-            text = "AhorraPe",
-            color = Primary,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
+        Box(modifier = Modifier.padding(start = 12.dp)) {
+            Text(
+                text = "AhorraPe",
+                color = Primary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
 
-        Spacer(modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.weight(1f))
 
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(42.dp)
                 .background(
                     color = SurfaceContainerLowest,
                     shape = CircleShape
                 )
-                .shadow(2.dp, CircleShape),
+                .border(
+                    width = 1.5.dp,
+                    color = Primary,
+                    shape = CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(
-                        color = Primary.copy(alpha = 0.10f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "👤",
-                    fontSize = 16.sp
-                )
-            }
+            Text(
+                text = "👤",
+                color = Primary,
+                fontSize = 16.sp
+            )
         }
     }
 }
-
 @Composable
 private fun HeroTitle() {
     Column(
@@ -176,16 +155,16 @@ private fun HeroTitle() {
         Text(
             text = "¿Qué\nbuscas",
             color = OnSurface,
-            fontSize = 58.sp,
-            lineHeight = 58.sp,
+            fontSize = 54.sp,
+            lineHeight = 54.sp,
             fontWeight = FontWeight.ExtraBold
         )
 
         Text(
             text = "hoy?",
             color = Primary,
-            fontSize = 58.sp,
-            lineHeight = 58.sp,
+            fontSize = 54.sp,
+            lineHeight = 54.sp,
             fontWeight = FontWeight.ExtraBold
         )
     }
@@ -238,8 +217,8 @@ private fun SearchBox(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
-                .height(46.dp)
-                .shadow(10.dp, RoundedCornerShape(14.dp)),
+                .height(44.dp)
+                .shadow(8.dp, RoundedCornerShape(14.dp)),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Primary,
@@ -273,14 +252,14 @@ private fun CategoriesGrid() {
             .height(230.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CategoryCard(
+        CategoryCardLarge(
             title = "Frutas &\nVerduras",
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize(),
             background = Color(0xFFEEDFF6),
-            accent = Primary.copy(alpha = 0.10f),
-            badge = "🍴"
+            badge = "🍴",
+            badgeColor = Primary.copy(alpha = 0.10f)
         )
 
         Column(
@@ -289,14 +268,14 @@ private fun CategoriesGrid() {
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CategoryCard(
+            CategoryCardLarge(
                 title = "Mascotas",
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 background = Color(0xFFD8F1FA),
-                accent = Color(0xFF00647A).copy(alpha = 0.10f),
-                badge = "🐾"
+                badge = "🐾",
+                badgeColor = Color(0xFF00647A).copy(alpha = 0.15f)
             )
 
             Row(
@@ -305,18 +284,12 @@ private fun CategoriesGrid() {
                     .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SmallCategoryCard(
-                    title = "BEBIDAS",
-                    modifier = Modifier.weight(1f),
-                    background = Color(0xFFF1DDF2),
-                    badge = "🥤"
+                DrinksCard(
+                    modifier = Modifier.weight(1f)
                 )
 
-                SmallCategoryCard(
-                    title = "→",
-                    modifier = Modifier.weight(1f),
-                    background = Color(0xFFE4E5E8),
-                    badge = ""
+                ArrowCard(
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -324,12 +297,12 @@ private fun CategoriesGrid() {
 }
 
 @Composable
-private fun CategoryCard(
+private fun CategoryCardLarge(
     title: String,
     modifier: Modifier,
     background: Color,
-    accent: Color,
-    badge: String
+    badge: String,
+    badgeColor: Color
 ) {
     Surface(
         modifier = modifier,
@@ -349,29 +322,24 @@ private fun CategoryCard(
                 fontWeight = FontWeight.Bold
             )
 
-            if (badge.isNotEmpty()) {
-                Text(
-                    text = badge,
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                    fontSize = 44.sp,
-                    color = accent
-                )
-            }
+            Text(
+                text = badge,
+                modifier = Modifier.align(Alignment.BottomEnd),
+                fontSize = 44.sp,
+                color = badgeColor
+            )
         }
     }
 }
 
 @Composable
-private fun SmallCategoryCard(
-    title: String,
-    modifier: Modifier,
-    background: Color,
-    badge: String
+private fun DrinksCard(
+    modifier: Modifier
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(22.dp),
-        color = background
+        color = Color(0xFFF1DDF2)
     ) {
         Box(
             modifier = Modifier
@@ -379,98 +347,84 @@ private fun SmallCategoryCard(
                 .padding(14.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (badge.isNotEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = badge,
-                        fontSize = 24.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = title,
-                        color = Primary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_drink_24),
+                    contentDescription = "Bebidas",
+                    tint = Primary,
+                    modifier = Modifier.size(24.dp)
+                )
+
                 Text(
-                    text = title,
-                    color = OnSurfaceVariant,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "BEBIDAS",
+                    color = Primary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecentSearchesSection(items: List<String>) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+private fun ArrowCard(
+    modifier: Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFFE4E5E8)
     ) {
-        SectionTitle("Búsquedas Recientes")
-        Spacer(modifier = Modifier.weight(1f))
-        Text(
-            text = "Borrar",
-            color = OnSurfaceVariant,
-            fontSize = 14.sp
-        )
-    }
-
-    Spacer(modifier = Modifier.height(14.dp))
-
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        items.forEach { item ->
-            SearchChip(text = item)
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "➜",
+                color = OnSurfaceVariant,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }
 
 @Composable
-private fun SearchChip(text: String) {
-    Surface(
-        color = SurfaceContainerLowest,
-        shape = RoundedCornerShape(999.dp),
-        shadowElevation = 1.dp
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "◔",
-                color = Primary,
-                fontSize = 12.sp
-            )
+private fun Spacer12() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(12.dp)
+    )
+}
 
-            Spacer(modifier = Modifier.width(6.dp))
+@Composable
+private fun Spacer16() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(16.dp)
+    )
+}
 
-            Text(
-                text = text,
-                color = OnSurface,
-                fontSize = 14.sp,
-                modifier = Modifier.widthIn(max = 170.dp)
-            )
+@Composable
+private fun Spacer20() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(20.dp)
+    )
+}
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = "×",
-                color = OnSurfaceVariant.copy(alpha = 0.65f),
-                fontSize = 12.sp
-            )
-        }
-    }
+@Composable
+private fun Spacer24() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+    )
 }
 
 @Preview(showBackground = true, showSystemUi = true)

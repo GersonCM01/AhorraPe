@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,13 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
+import com.gerson.appahorrape.ui.theme.Primary
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
-import androidx.compose.ui.tooling.preview.Preview
-import com.gerson.appahorrape.navigation.BottomNavItem
 
 @Composable
 fun BottomBar(
@@ -39,9 +39,7 @@ fun BottomBar(
     )
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
+        modifier = Modifier.fillMaxWidth(),
         color = SurfaceContainerLowest,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         shadowElevation = 10.dp
@@ -54,6 +52,8 @@ fun BottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
+                val isSelected = currentRoute == item.route
+
                 Column(
                     modifier = Modifier
                         .clickable { onItemClick(item) }
@@ -63,7 +63,7 @@ fun BottomBar(
                     Icon(
                         painter = painterResource(id = item.iconRes),
                         contentDescription = item.title,
-                        tint = OnSurfaceVariant.copy(alpha = 0.55f),
+                        tint = if (isSelected) Primary else OnSurfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.size(24.dp)
                     )
 
@@ -71,7 +71,7 @@ fun BottomBar(
 
                     Text(
                         text = item.title,
-                        color = OnSurfaceVariant.copy(alpha = 0.75f),
+                        color = if (isSelected) Primary else OnSurfaceVariant.copy(alpha = 0.75f),
                         fontSize = 12.sp
                     )
                 }
@@ -79,7 +79,8 @@ fun BottomBar(
         }
     }
 }
-@Preview(showBackground = true)
+
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 private fun BottomBarPreview() {
     AppAhorraPeTheme {
