@@ -2,6 +2,7 @@ package com.gerson.appahorrape.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +52,9 @@ import com.gerson.appahorrape.ui.theme.SurfaceContainerHigh
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onArrowClick: () -> Unit = {}
+) {
     var searchText by rememberSaveable { mutableStateOf("") }
 
     Scaffold(
@@ -79,20 +82,22 @@ fun HomeScreen() {
 
             HeroTitle()
 
-            Spacer20()
+            Spacer28()
 
             SearchBox(
                 value = searchText,
                 onValueChange = { searchText = it }
             )
 
-            Spacer24()
+            Spacer32()
 
             SectionTitle("Explorar Categorías")
 
             Spacer12()
 
-            CategoriesGrid()
+            CategoriesGrid(
+                onArrowClick = onArrowClick
+            )
 
             Spacer24()
         }
@@ -147,6 +152,7 @@ private fun HomeTopBar() {
         }
     }
 }
+
 @Composable
 private fun HeroTitle() {
     Column(
@@ -187,7 +193,7 @@ private fun SearchBox(
             shape = RoundedCornerShape(16.dp),
             placeholder = {
                 Text(
-                    text = "Busca productos, marcas...",
+                    text = "Busca tu producto.",
                     color = OnSurfaceVariant.copy(alpha = 0.55f)
                 )
             },
@@ -245,7 +251,9 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun CategoriesGrid() {
+private fun CategoriesGrid(
+    onArrowClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -289,7 +297,8 @@ private fun CategoriesGrid() {
                 )
 
                 ArrowCard(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onClick = onArrowClick
                 )
             }
         }
@@ -359,7 +368,7 @@ private fun DrinksCard(
 
                 Text(
                     text = "BEBIDAS",
-                    color = Primary,
+                    color = OnSurface,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -370,10 +379,11 @@ private fun DrinksCard(
 
 @Composable
 private fun ArrowCard(
-    modifier: Modifier
+    modifier: Modifier,
+    onClick: () -> Unit
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
         color = Color(0xFFE4E5E8)
     ) {
@@ -410,20 +420,29 @@ private fun Spacer16() {
 }
 
 @Composable
-private fun Spacer20() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(20.dp)
-    )
-}
-
-@Composable
 private fun Spacer24() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(24.dp)
+    )
+}
+
+@Composable
+private fun Spacer28() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+    )
+}
+
+@Composable
+private fun Spacer32() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
     )
 }
 
