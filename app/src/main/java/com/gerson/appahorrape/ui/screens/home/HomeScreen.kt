@@ -138,16 +138,17 @@ private fun HomeTopBar() {
                     shape = CircleShape
                 )
                 .border(
-                    width = 1.5.dp,
+                    width = 2.dp,
                     color = Primary,
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "👤",
-                color = Primary,
-                fontSize = 16.sp
+            Icon(
+                painter = painterResource(id = R.drawable.ic_person_24),
+                contentDescription = "Perfil",
+                tint = Primary,
+                modifier = Modifier.size(25.dp)
             )
         }
     }
@@ -198,10 +199,11 @@ private fun SearchBox(
                 )
             },
             leadingIcon = {
-                Text(
-                    text = "⌕",
-                    color = OnSurfaceVariant.copy(alpha = 0.70f),
-                    fontSize = 18.sp
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_search_24),
+                    contentDescription = "Buscar",
+                    tint = OnSurfaceVariant,
+                    modifier = Modifier.size(25.dp)
                 )
             },
             singleLine = true,
@@ -266,8 +268,8 @@ private fun CategoriesGrid(
                 .weight(1f)
                 .fillMaxSize(),
             background = Color(0xFFEEDFF6),
-            badge = "🍴",
-            badgeColor = Primary.copy(alpha = 0.10f)
+            badge = "🍎",
+            badgeColor = Color(0xFFFF6B6B).copy(alpha = 0.28f)
         )
 
         Column(
@@ -283,7 +285,7 @@ private fun CategoriesGrid(
                     .weight(1f),
                 background = Color(0xFFD8F1FA),
                 badge = "🐾",
-                badgeColor = Color(0xFF00647A).copy(alpha = 0.15f)
+                badgeColor = Color(0xFF4A90E2).copy(alpha = 0.28f)
             )
 
             Row(
@@ -334,7 +336,7 @@ private fun CategoryCardLarge(
             Text(
                 text = badge,
                 modifier = Modifier.align(Alignment.BottomEnd),
-                fontSize = 44.sp,
+                fontSize = 40.sp,
                 color = badgeColor
             )
         }
@@ -362,8 +364,9 @@ private fun DrinksCard(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_drink_24),
                     contentDescription = "Bebidas",
-                    tint = Primary,
-                    modifier = Modifier.size(24.dp)
+                    tint = Primary.copy(alpha = 0.30f),
+                    modifier = Modifier.size(32.dp)
+                        .padding(end = 2.dp, bottom = 2.dp)
                 )
 
                 Text(
