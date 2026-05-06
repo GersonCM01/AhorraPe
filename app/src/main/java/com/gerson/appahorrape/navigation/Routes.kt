@@ -11,4 +11,9 @@ object Routes {
     const val MAP = "map"
     const val FAVORITES = "favorites"
     const val PROFILE = "profile"
+
+    const val MY_DATA = "my_data"
+    const val SECURITY = "security"
+    const val SUPPORT = "support"
+    const val NOTIFICATIONS = "notifications"
 }

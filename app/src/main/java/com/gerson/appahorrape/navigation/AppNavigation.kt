@@ -14,7 +14,11 @@ import com.gerson.appahorrape.ui.screens.auth.LoginScreen
 import com.gerson.appahorrape.ui.screens.auth.RegisterScreen
 import com.gerson.appahorrape.ui.screens.categories.CategoriesScreen
 import com.gerson.appahorrape.ui.screens.home.HomeScreen
+import com.gerson.appahorrape.ui.screens.profile.MyDataScreen
+import com.gerson.appahorrape.ui.screens.profile.NotificationsScreen
 import com.gerson.appahorrape.ui.screens.profile.ProfileScreen
+import com.gerson.appahorrape.ui.screens.profile.SecurityScreen
+import com.gerson.appahorrape.ui.screens.profile.SupportScreen
 import com.gerson.appahorrape.ui.screens.splash.LoadingScreen
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.OnSurface
@@ -117,12 +121,75 @@ fun AppNavigation() {
                 onBottomItemClick = { item ->
                     goToBottomItem(item)
                 },
+                onMyDataClick = {
+                    navController.navigate(Routes.MY_DATA)
+                },
+                onSecurityClick = {
+                    navController.navigate(Routes.SECURITY)
+                },
+                onHelpClick = {
+                    navController.navigate(Routes.SUPPORT)
+                },
+                onNotificationsClick = {
+                    navController.navigate(Routes.NOTIFICATIONS)
+                },
                 onLogoutClick = {
                     navController.navigate(Routes.LOGOUT_LOADING) {
                         popUpTo(0) {
                             inclusive = true
                         }
                     }
+                }
+            )
+        }
+
+        composable(Routes.MY_DATA) {
+            MyDataScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
+        }
+
+        composable(Routes.SECURITY) {
+            SecurityScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                },
+                onPasswordChanged = {
+                    navController.navigate(Routes.LOGOUT_LOADING) {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+
+        composable(Routes.SUPPORT) {
+            SupportScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
+        }
+
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
                 }
             )
         }
