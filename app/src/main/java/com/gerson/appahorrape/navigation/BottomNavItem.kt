@@ -9,25 +9,25 @@ sealed class BottomNavItem(
     @DrawableRes val iconRes: Int
 ) {
     data object Search : BottomNavItem(
-        route = "search",
+        route = Routes.HOME,
         title = "Buscar",
         iconRes = R.drawable.ic_search_24
     )
 
     data object Map : BottomNavItem(
-        route = "map",
+        route = Routes.MAP,
         title = "Mapa",
         iconRes = R.drawable.ic_map_24
     )
 
     data object Favorites : BottomNavItem(
-        route = "favorites",
+        route = Routes.FAVORITES,
         title = "Favoritos",
         iconRes = R.drawable.ic_favorite_24
     )
 
     data object Profile : BottomNavItem(
-        route = "profile",
+        route = Routes.PROFILE,
         title = "Perfil",
         iconRes = R.drawable.ic_person_24
     )

@@ -1,6 +1,5 @@
 package com.gerson.appahorrape.ui.screens.auth
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,6 +85,7 @@ fun LoginScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var localErrorMessage by rememberSaveable { mutableStateOf("") }
+    var googleLoading by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -110,12 +110,6 @@ fun LoginScreen(
 
     LaunchedEffect(loginSuccess) {
         if (loginSuccess) {
-            Toast.makeText(
-                context,
-                "Inicio de sesión correcto",
-                Toast.LENGTH_SHORT
-            ).show()
-
             authViewModel.resetLoginState()
             onLoginSuccess()
         }
@@ -182,7 +176,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(26.dp))
 
             PrimaryLoginButton(
-                text = if (loading) "Ingresando..." else "Ingresar",
+                text = if (loading) "Ingresando" else "Ingresar",
                 enabled = !loading,
                 onClick = {
                     localErrorMessage = ""
@@ -210,12 +204,16 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             GoogleLoginButton(
-                loading = loading,
+                loading = loading || googleLoading,
                 onClick = {
+                    if (googleLoading || loading) return@GoogleLoginButton
+
+                    googleLoading = true
                     localErrorMessage = ""
                     authViewModel.clearError()
 
                     if (googleWebClientId.isBlank()) {
+                        googleLoading = false
                         localErrorMessage = "GOOGLE_WEB_CLIENT_ID está vacío. Revisa local.properties"
                         return@GoogleLoginButton
                     }
@@ -226,9 +224,17 @@ fun LoginScreen(
                         result.onSuccess { idToken ->
                             authViewModel.signInWithGoogle(idToken)
                         }.onFailure { exception ->
-                            localErrorMessage =
-                                exception.message ?: "No se pudo iniciar sesión con Google"
+                            val message = exception.message.orEmpty()
+
+                            if (
+                                "cancel" !in message.lowercase() &&
+                                "cancelled" !in message.lowercase()
+                            ) {
+                                localErrorMessage = "No se pudo iniciar sesión con Google"
+                            }
                         }
+
+                        googleLoading = false
                     }
                 }
             )
@@ -438,7 +444,7 @@ private fun GoogleLoginButton(
             Spacer(modifier = Modifier.width(10.dp))
 
             Text(
-                text = if (loading) "Conectando..." else "Continuar con Google",
+                text = if (loading) "Conectando" else "Continuar con Google",
                 color = LoginColors.Title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold

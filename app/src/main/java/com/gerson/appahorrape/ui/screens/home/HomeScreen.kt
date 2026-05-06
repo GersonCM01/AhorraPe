@@ -53,7 +53,8 @@ import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
 
 @Composable
 fun HomeScreen(
-    onArrowClick: () -> Unit = {}
+    onArrowClick: () -> Unit = {},
+    onBottomItemClick: (BottomNavItem) -> Unit = {}
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
 
@@ -62,9 +63,7 @@ fun HomeScreen(
         bottomBar = {
             BottomBar(
                 currentRoute = BottomNavItem.Search.route,
-                onItemClick = { _ ->
-                    // luego aquí pondrás navegación real
-                }
+                onItemClick = onBottomItemClick
             )
         }
     ) { innerPadding ->
@@ -114,19 +113,11 @@ private fun HomeTopBar() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "☰",
+            text = "AhorraPe",
             color = Primary,
-            fontSize = 22.sp
+            fontSize = 21.sp,
+            fontWeight = FontWeight.ExtraBold
         )
-
-        Box(modifier = Modifier.padding(start = 12.dp)) {
-            Text(
-                text = "AhorraPe",
-                color = Primary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
 
         Box(modifier = Modifier.weight(1f))
 

@@ -1,5 +1,6 @@
 package com.gerson.appahorrape.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,26 +54,31 @@ fun BottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val isSelected = currentRoute == item.route
+                val selected = currentRoute == item.route
 
                 Column(
                     modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            if (selected) Primary.copy(alpha = 0.10f)
+                            else androidx.compose.ui.graphics.Color.Transparent
+                        )
                         .clickable { onItemClick(item) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         painter = painterResource(id = item.iconRes),
                         contentDescription = item.title,
-                        tint = if (isSelected) Primary else OnSurfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.size(24.dp)
+                        tint = if (selected) Primary else OnSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.size(23.dp)
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
                         text = item.title,
-                        color = if (isSelected) Primary else OnSurfaceVariant.copy(alpha = 0.75f),
+                        color = if (selected) Primary else OnSurfaceVariant.copy(alpha = 0.75f),
                         fontSize = 12.sp
                     )
                 }
@@ -85,7 +92,7 @@ fun BottomBar(
 private fun BottomBarPreview() {
     AppAhorraPeTheme {
         BottomBar(
-            currentRoute = BottomNavItem.Search.route,
+            currentRoute = BottomNavItem.Profile.route,
             onItemClick = {}
         )
     }
