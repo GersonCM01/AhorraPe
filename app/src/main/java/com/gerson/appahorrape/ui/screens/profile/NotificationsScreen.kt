@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -36,10 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.components.BottomBar
 import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
@@ -55,8 +56,8 @@ fun NotificationsScreen(
     onBackClick: () -> Unit = {},
     onBottomItemClick: (BottomNavItem) -> Unit = {}
 ) {
-    var priceDropsEnabled by rememberSaveable { mutableStateOf(true) }
-    var nearbyStoresEnabled by rememberSaveable { mutableStateOf(true) }
+    var priceDropsEnabled by rememberSaveable { mutableStateOf(false) }
+    var nearbyStoresEnabled by rememberSaveable { mutableStateOf(false) }
     var remindersEnabled by rememberSaveable { mutableStateOf(true) }
 
     Scaffold(
@@ -99,7 +100,7 @@ fun NotificationsScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "Gestiona tu momentum\nde ahorro",
+                text = "Gestiona tu momento\nde ahorro",
                 color = OnSurface,
                 fontSize = 30.sp,
                 lineHeight = 34.sp,
@@ -118,10 +119,10 @@ fun NotificationsScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             NotificationOptionCard(
-                iconText = "⌁",
+                iconRes = R.drawable.ic_price_24,
                 title = "Bajas de Precio",
                 subtitle = "Alertas inmediatas sobre descuentos",
-                iconBackground = Primary.copy(alpha = 0.10f),
+                iconBackground = Primary.copy(alpha = 0.08f),
                 iconColor = Primary,
                 checked = priceDropsEnabled,
                 onCheckedChange = { priceDropsEnabled = it }
@@ -130,10 +131,10 @@ fun NotificationsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             NotificationOptionCard(
-                iconText = "▣",
+                iconRes = R.drawable.ic_shopping_24,
                 title = "Nuevas Tiendas Cercanas",
                 subtitle = "Nuevos puntos de venta en tu zona",
-                iconBackground = Color(0xFF1CD5FF).copy(alpha = 0.12f),
+                iconBackground = Color(0xFF1CD5FF).copy(alpha = 0.10f),
                 iconColor = Color(0xFF00647A),
                 checked = nearbyStoresEnabled,
                 onCheckedChange = { nearbyStoresEnabled = it }
@@ -142,10 +143,10 @@ fun NotificationsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             NotificationOptionCard(
-                iconText = "♟",
+                iconRes = R.drawable.ic_bell_24,
                 title = "Recordatorios",
                 subtitle = "Avisos de tus listas de compra",
-                iconBackground = Primary.copy(alpha = 0.10f),
+                iconBackground = Primary.copy(alpha = 0.08f),
                 iconColor = Primary,
                 checked = remindersEnabled,
                 onCheckedChange = { remindersEnabled = it }
@@ -187,26 +188,12 @@ private fun NotificationsTopBar(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(Color.Transparent),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "◎",
-                color = OnSurfaceVariant,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
     }
 }
 
 @Composable
 private fun NotificationOptionCard(
-    iconText: String,
+    iconRes: Int,
     title: String,
     subtitle: String,
     iconBackground: Color,
@@ -242,11 +229,11 @@ private fun NotificationOptionCard(
                     .background(iconBackground),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = iconText,
-                    color = iconColor,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    tint = iconColor,
+                    modifier = Modifier.size(21.dp)
                 )
             }
 
