@@ -22,7 +22,7 @@ data class AuthUserProfile(
 class AuthRepository {
 
     private companion object {
-        const val LOGIN_TIMEOUT_MS = 5_000L
+        const val LOGIN_TIMEOUT_MS = 15_000L
     }
 
     suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
@@ -55,7 +55,10 @@ class AuthRepository {
         } catch (e: TimeoutCancellationException) {
             Result.failure(Exception("No se pudo conectar con Google. Inténtalo nuevamente."))
         } catch (e: Exception) {
-            Result.failure(Exception("No se pudo iniciar sesión con Google."))
+            val cause = e.message?.takeIf { it.isNotBlank() }
+                ?: e::class.java.simpleName
+
+            Result.failure(Exception("Supabase no aceptó el inicio con Google: $cause", e))
         }
     }
 

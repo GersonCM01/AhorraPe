@@ -43,13 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.components.BottomBar
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.OnSurface
 import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
@@ -446,13 +444,5 @@ private fun ContactCard(
                 fontWeight = FontWeight.Bold
             )
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun SupportScreenPreview() {
-    AppAhorraPeTheme {
-        SupportScreen()
     }
 }

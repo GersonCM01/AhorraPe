@@ -55,12 +55,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gerson.appahorrape.BuildConfig
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.utils.GoogleSignInManager
 import com.gerson.appahorrape.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
@@ -226,11 +224,8 @@ fun LoginScreen(
                         }.onFailure { exception ->
                             val message = exception.message.orEmpty()
 
-                            if (
-                                "cancel" !in message.lowercase() &&
-                                "cancelled" !in message.lowercase()
-                            ) {
-                                localErrorMessage = "No se pudo iniciar sesión con Google"
+                            localErrorMessage = message.ifBlank {
+                                "No se pudo iniciar sesión con Google"
                             }
                         }
 
@@ -474,12 +469,4 @@ private fun RegisterText(
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.clickable { onRegisterClick() }
     )
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun LoginScreenPreview() {
-    AppAhorraPeTheme {
-        LoginScreen()
-    }
 }

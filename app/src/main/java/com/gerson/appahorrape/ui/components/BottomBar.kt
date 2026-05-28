@@ -19,11 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gerson.appahorrape.navigation.BottomNavItem
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
 import com.gerson.appahorrape.ui.theme.Primary
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
@@ -84,16 +82,5 @@ fun BottomBar(
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun BottomBarPreview() {
-    AppAhorraPeTheme {
-        BottomBar(
-            currentRoute = BottomNavItem.Profile.route,
-            onItemClick = {}
-        )
     }
 }

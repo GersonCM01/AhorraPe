@@ -6,26 +6,25 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
+import com.gerson.appahorrape.R
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.Primary
 import kotlinx.coroutines.delay
@@ -63,14 +62,11 @@ fun LoadingScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "AhorraPe",
-                color = Primary,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 46.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-1).sp
-                )
+            Image(
+                painter = painterResource(id = R.drawable.logo_launcher_foreground),
+                contentDescription = "AhorraPe",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(148.dp)
             )
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -81,13 +77,5 @@ fun LoadingScreen(
                 strokeWidth = 4.dp
             )
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun LoadingScreenPreview() {
-    AppAhorraPeTheme {
-        LoadingScreen()
     }
 }

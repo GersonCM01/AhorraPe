@@ -1,33 +1,61 @@
 package com.gerson.appahorrape.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.gerson.appahorrape.ui.screens.auth.LoginScreen
 import com.gerson.appahorrape.ui.screens.auth.RegisterScreen
 import com.gerson.appahorrape.ui.screens.categories.CategoriesScreen
+import com.gerson.appahorrape.ui.screens.favorites.FavoritesScreen
 import com.gerson.appahorrape.ui.screens.home.HomeScreen
+import com.gerson.appahorrape.ui.screens.map.MapScreen
+import com.gerson.appahorrape.ui.screens.profile.HistoryScreen
 import com.gerson.appahorrape.ui.screens.profile.MyDataScreen
 import com.gerson.appahorrape.ui.screens.profile.NotificationsScreen
 import com.gerson.appahorrape.ui.screens.profile.ProfileScreen
 import com.gerson.appahorrape.ui.screens.profile.SecurityScreen
 import com.gerson.appahorrape.ui.screens.profile.SupportScreen
 import com.gerson.appahorrape.ui.screens.splash.LoadingScreen
-import com.gerson.appahorrape.ui.theme.Background
-import com.gerson.appahorrape.ui.theme.OnSurface
+import com.gerson.appahorrape.viewmodel.SearchViewModel
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
+    val searchViewModel: SearchViewModel = viewModel()
+    val searchResults by searchViewModel.results.collectAsState()
+    val currentQuery by searchViewModel.currentQuery.collectAsState()
+    val userCoordinates by searchViewModel.userCoordinates.collectAsState()
+
+    var searchResetKey by remember { mutableIntStateOf(0) }
+
     fun goToBottomItem(item: BottomNavItem) {
+        if (item.route == Routes.HOME || item.route == Routes.PROFILE) {
+            navController.navigate(item.route) {
+                launchSingleTop = true
+                restoreState = false
+
+                popUpTo(Routes.HOME) {
+                    saveState = false
+                }
+            }
+
+            if (item.route == Routes.HOME) {
+                searchViewModel.clearResults()
+                searchViewModel.clearMessage()
+                searchResetKey++
+            }
+
+            return
+        }
+
         navController.navigate(item.route) {
             launchSingleTop = true
             restoreState = true
@@ -91,12 +119,17 @@ fun AppNavigation() {
 
         composable(Routes.HOME) {
             HomeScreen(
+                resetSearchKey = searchResetKey,
                 onArrowClick = {
                     navController.navigate(Routes.CATEGORIES)
                 },
                 onBottomItemClick = { item ->
                     goToBottomItem(item)
-                }
+                },
+                onSearchResults = {
+                    navController.navigate(Routes.MAP)
+                },
+                searchViewModel = searchViewModel
             )
         }
 
@@ -109,11 +142,22 @@ fun AppNavigation() {
         }
 
         composable(Routes.MAP) {
-            TemporaryScreen(text = "Mapa")
+            MapScreen(
+                productName = currentQuery,
+                results = searchResults,
+                userCoordinates = userCoordinates,
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
         }
 
         composable(Routes.FAVORITES) {
-            TemporaryScreen(text = "Favoritos")
+            FavoritesScreen(
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
         }
 
         composable(Routes.PROFILE) {
@@ -123,6 +167,9 @@ fun AppNavigation() {
                 },
                 onMyDataClick = {
                     navController.navigate(Routes.MY_DATA)
+                },
+                onHistoryClick = {
+                    navController.navigate(Routes.HISTORY)
                 },
                 onSecurityClick = {
                     navController.navigate(Routes.SECURITY)
@@ -145,6 +192,17 @@ fun AppNavigation() {
 
         composable(Routes.MY_DATA) {
             MyDataScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
+        }
+
+        composable(Routes.HISTORY) {
+            HistoryScreen(
                 onBackClick = {
                     navController.popBackStack()
                 },
@@ -193,20 +251,5 @@ fun AppNavigation() {
                 }
             )
         }
-    }
-}
-
-@Composable
-private fun TemporaryScreen(text: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = OnSurface
-        )
     }
 }

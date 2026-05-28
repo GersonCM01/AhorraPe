@@ -51,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -59,7 +58,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.components.BottomBar
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.OnPrimary
 import com.gerson.appahorrape.ui.theme.OnSurface
@@ -676,13 +674,5 @@ private fun PasswordStatusDialog(
                 )
             }
         }
-    }
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun SecurityScreenPreview() {
-    AppAhorraPeTheme {
-        SecurityScreen()
     }
 }

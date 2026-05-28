@@ -36,14 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
+import com.gerson.appahorrape.ui.components.BrandLogo
 import com.gerson.appahorrape.ui.components.BottomBar
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.OnSurface
 import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
@@ -262,11 +261,10 @@ private fun ProfileTopBar() {
             .padding(top = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "AhorraPe",
-            color = Primary,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.ExtraBold
+        BrandLogo(
+            modifier = Modifier
+                .width(126.dp)
+                .height(38.dp)
         )
     }
 }
@@ -500,12 +498,4 @@ private fun MenuDivider() {
         thickness = 0.7.dp,
         color = Color(0x12000000)
     )
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun ProfileScreenPreview() {
-    AppAhorraPeTheme {
-        ProfileScreen()
-    }
 }

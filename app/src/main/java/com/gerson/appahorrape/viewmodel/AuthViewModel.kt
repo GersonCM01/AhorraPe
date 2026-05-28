@@ -1,5 +1,6 @@
 package com.gerson.appahorrape.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gerson.appahorrape.data.remote.repository.AuthRepository
@@ -11,6 +12,10 @@ import kotlinx.coroutines.launch
 class AuthViewModel : ViewModel() {
 
     private val repository = AuthRepository()
+
+    private companion object {
+        const val TAG = "AhorraPeAuthViewModel"
+    }
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -60,6 +65,7 @@ class AuthViewModel : ViewModel() {
             _loading.value = false
 
             result.onSuccess {
+                Log.d(TAG, "Sign-in accepted by repository")
                 loadCurrentUserProfile()
                 _loginSuccess.value = true
             }.onFailure { exception ->
@@ -80,6 +86,7 @@ class AuthViewModel : ViewModel() {
             _loading.value = false
 
             result.onSuccess {
+                Log.d(TAG, "Google sign-in accepted by repository")
                 loadCurrentUserProfile()
                 _loginSuccess.value = true
             }.onFailure { exception ->

@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         applicationId = "com.gerson.appahorrape"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
@@ -45,6 +45,15 @@ android {
             "String",
             "GOOGLE_WEB_CLIENT_ID",
             "\"${localProperty("GOOGLE_WEB_CLIENT_ID")}\""
+        )
+
+        val googleMapsApiKey = localProperty("GOOGLE_MAPS_API_KEY")
+        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
+
+        buildConfigField(
+            "String",
+            "GOOGLE_MAPS_API_KEY",
+            "\"$googleMapsApiKey\""
         )
     }
 
@@ -82,8 +91,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.compose.material:material-icons-extended")
@@ -94,15 +103,21 @@ dependencies {
     // Supabase
     implementation(platform("io.github.jan-tennert.supabase:bom:3.1.4"))
     implementation("io.github.jan-tennert.supabase:auth-kt")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt")
     implementation("io.ktor:ktor-client-android:3.1.3")
 
     // Google Sign-In con Credential Manager
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.0")
+
+    // Google Maps para Compose
+    implementation("com.google.maps.android:maps-compose:6.6.0")
 
     // Necesario por minSdk 24
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
@@ -117,4 +132,6 @@ dependencies {
 
 configurations.all {
     resolutionStrategy.force("androidx.browser:browser:1.8.0")
+    resolutionStrategy.force("androidx.core:core:1.16.0")
+    resolutionStrategy.force("androidx.core:core-ktx:1.16.0")
 }

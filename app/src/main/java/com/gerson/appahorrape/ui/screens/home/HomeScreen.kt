@@ -13,36 +13,45 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gerson.appahorrape.R
 import com.gerson.appahorrape.navigation.BottomNavItem
+import com.gerson.appahorrape.ui.components.BrandLogo
 import com.gerson.appahorrape.ui.components.BottomBar
-import com.gerson.appahorrape.ui.theme.AppAhorraPeTheme
 import com.gerson.appahorrape.ui.theme.Background
 import com.gerson.appahorrape.ui.theme.OnPrimary
 import com.gerson.appahorrape.ui.theme.OnSurface
@@ -50,13 +59,59 @@ import com.gerson.appahorrape.ui.theme.OnSurfaceVariant
 import com.gerson.appahorrape.ui.theme.Primary
 import com.gerson.appahorrape.ui.theme.SurfaceContainerHigh
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
+import com.gerson.appahorrape.utils.LocationHelper
+import com.gerson.appahorrape.utils.UserCoordinates
+import com.gerson.appahorrape.viewmodel.SearchViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
+    resetSearchKey: Int = 0,
     onArrowClick: () -> Unit = {},
-    onBottomItemClick: (BottomNavItem) -> Unit = {}
+    onBottomItemClick: (BottomNavItem) -> Unit = {},
+    onSearchResults: () -> Unit = {},
+    searchViewModel: SearchViewModel = viewModel()
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
+    var pendingNavigation by rememberSaveable { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val loading by searchViewModel.loading.collectAsState()
+    val results by searchViewModel.results.collectAsState()
+    val message by searchViewModel.message.collectAsState()
+
+    LaunchedEffect(resetSearchKey) {
+        if (resetSearchKey > 0) {
+            searchText = ""
+            pendingNavigation = false
+            searchViewModel.clearMessage()
+            searchViewModel.clearResults()
+        }
+    }
+
+    LaunchedEffect(results) {
+        if (pendingNavigation && results.isNotEmpty()) {
+            pendingNavigation = false
+            onSearchResults()
+        }
+    }
+
+    LaunchedEffect(message) {
+        if (!message.isNullOrBlank()) {
+            pendingNavigation = false
+        }
+    }
+
+    if (!message.isNullOrBlank()) {
+        SearchUnavailableDialog(
+            message = message ?: "",
+            onDismiss = {
+                searchViewModel.clearMessage()
+            }
+        )
+    }
 
     Scaffold(
         containerColor = Background,
@@ -85,7 +140,36 @@ fun HomeScreen(
 
             SearchBox(
                 value = searchText,
-                onValueChange = { searchText = it }
+                loading = loading,
+                onValueChange = {
+                    searchText = it
+                    searchViewModel.clearMessage()
+                },
+                onSearchClick = {
+                    scope.launch {
+                        if (searchText.trim().isEmpty()) {
+                            searchViewModel.clearResults()
+                            searchViewModel.clearMessage()
+                            return@launch
+                        }
+
+                        val location = LocationHelper.getCurrentLocationOrNull(context)
+
+                        if (location == null) {
+                            pendingNavigation = false
+                            searchViewModel.showLocationUnavailableMessage()
+                            return@launch
+                        }
+
+                        pendingNavigation = true
+
+                        searchViewModel.searchProductNearby(
+                            query = searchText,
+                            latitude = location.latitude,
+                            longitude = location.longitude
+                        )
+                    }
+                }
             )
 
             Spacer32()
@@ -104,6 +188,65 @@ fun HomeScreen(
 }
 
 @Composable
+private fun SearchUnavailableDialog(
+    message: String,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        shape = RoundedCornerShape(24.dp),
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(66.dp)
+                    .background(
+                        color = Primary.copy(alpha = 0.10f),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_search_24),
+                    contentDescription = "Producto no encontrado",
+                    tint = Primary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = "Producto no disponible",
+                color = OnSurface,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                color = OnSurfaceVariant,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                textAlign = TextAlign.Center
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text(
+                    text = "Entendido",
+                    color = Primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
+}
+
+@Composable
 private fun HomeTopBar() {
     Row(
         modifier = Modifier
@@ -112,11 +255,10 @@ private fun HomeTopBar() {
             .padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = "AhorraPe",
-            color = Primary,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.ExtraBold
+        BrandLogo(
+            modifier = Modifier
+                .width(126.dp)
+                .height(38.dp)
         )
 
         Box(modifier = Modifier.weight(1f))
@@ -171,7 +313,9 @@ private fun HeroTitle() {
 @Composable
 private fun SearchBox(
     value: String,
-    onValueChange: (String) -> Unit
+    loading: Boolean,
+    onValueChange: (String) -> Unit,
+    onSearchClick: () -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxWidth()
@@ -212,20 +356,24 @@ private fun SearchBox(
         )
 
         Button(
-            onClick = {},
+            onClick = onSearchClick,
+            enabled = !loading,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 6.dp)
                 .height(44.dp)
+                .alpha(if (loading) 0.65f else 1f)
                 .shadow(8.dp, RoundedCornerShape(14.dp)),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Primary,
-                contentColor = OnPrimary
+                contentColor = OnPrimary,
+                disabledContainerColor = Primary,
+                disabledContentColor = OnPrimary
             )
         ) {
             Text(
-                text = "Buscar",
+                text = if (loading) "..." else "Buscar",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
@@ -343,30 +491,27 @@ private fun DrinksCard(
         shape = RoundedCornerShape(22.dp),
         color = Color(0xFFF1DDF2)
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(14.dp),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_drink_24),
-                    contentDescription = "Bebidas",
-                    tint = Primary.copy(alpha = 0.30f),
-                    modifier = Modifier.size(32.dp)
-                        .padding(end = 2.dp, bottom = 2.dp)
-                )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_drink_24),
+                contentDescription = "Bebidas",
+                tint = Primary.copy(alpha = 0.28f),
+                modifier = Modifier.size(34.dp)
+            )
 
-                Text(
-                    text = "BEBIDAS",
-                    color = OnSurface,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Text(
+                text = "Bebidas",
+                color = OnSurface,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
     }
 }
@@ -436,14 +581,6 @@ private fun Spacer32() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(32.dp)
+        .height(32.dp)
     )
-}
-
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun HomeScreenPreview() {
-    AppAhorraPeTheme {
-        HomeScreen()
-    }
 }
