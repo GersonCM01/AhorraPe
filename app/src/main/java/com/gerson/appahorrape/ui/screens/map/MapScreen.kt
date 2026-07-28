@@ -1,11 +1,27 @@
 package com.gerson.appahorrape.ui.screens.map
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.Color as AndroidColor
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Looper
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,13 +56,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.gerson.appahorrape.BuildConfig
 import com.gerson.appahorrape.R
 import com.gerson.appahorrape.data.model.ProductSearchResult
@@ -64,10 +85,16 @@ import com.gerson.appahorrape.ui.theme.SurfaceContainerHigh
 import com.gerson.appahorrape.ui.theme.SurfaceContainerLowest
 import com.gerson.appahorrape.utils.UserCoordinates
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.Circle
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
@@ -75,6 +102,10 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun MapScreen(
@@ -96,6 +127,7 @@ fun MapScreen(
     val currentProductName = productName.ifBlank {
         results.firstOrNull()?.productName ?: "Producto"
     }
+    val liveUserCoordinates = rememberLiveUserCoordinates(userCoordinates)
 
     val maxFilterDistanceKm = remember(results) {
         getMaxFilterDistanceKm(results)
@@ -104,7 +136,11 @@ fun MapScreen(
     var showFilters by remember { mutableStateOf(false) }
     var showListView by remember(currentProductName) { mutableStateOf(false) }
     var filters by remember(currentProductName, maxFilterDistanceKm) {
-        mutableStateOf(SearchFilters(maxDistanceKm = maxFilterDistanceKm))
+        mutableStateOf(
+            SearchFilters(
+                openNowOnly = false
+            )
+        )
     }
 
     val filteredResults = remember(results, filters) {
@@ -118,7 +154,7 @@ fun MapScreen(
         ProductStoresListView(
             productName = currentProductName,
             results = filteredResults,
-            userCoordinates = userCoordinates,
+            userCoordinates = liveUserCoordinates,
             selectedSortOption = filters.sortOption,
             onSortOptionChange = { selectedOption ->
                 filters = filters.copy(sortOption = selectedOption)
@@ -166,7 +202,13 @@ fun MapScreen(
         ) {
             GoogleMapsStoreMap(
                 results = filteredResults,
-                userCoordinates = userCoordinates,
+                userCoordinates = liveUserCoordinates,
+                contentPadding = PaddingValues(
+                    start = 24.dp,
+                    top = 146.dp,
+                    end = 24.dp,
+                    bottom = 18.dp
+                ),
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -192,7 +234,7 @@ fun MapScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = (-86).dp)
+                    .offset(y = (-56).dp)
             )
 
             if (showFilters) {
@@ -211,6 +253,72 @@ fun MapScreen(
             }
         }
     }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+private fun rememberLiveUserCoordinates(
+    initialCoordinates: UserCoordinates?
+): UserCoordinates? {
+    val context = LocalContext.current
+    var liveCoordinates by remember { mutableStateOf(initialCoordinates) }
+
+    LaunchedEffect(initialCoordinates) {
+        if (initialCoordinates != null) {
+            liveCoordinates = initialCoordinates
+        }
+    }
+
+    DisposableEffect(context) {
+        if (!hasAnyLocationPermission(context)) {
+            return@DisposableEffect onDispose {}
+        }
+
+        val fusedClient = LocationServices.getFusedLocationProviderClient(context)
+        val locationRequest = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            LOCATION_UPDATE_INTERVAL_MILLIS
+        )
+            .setMinUpdateIntervalMillis(LOCATION_FASTEST_UPDATE_INTERVAL_MILLIS)
+            .setMinUpdateDistanceMeters(LOCATION_MIN_UPDATE_DISTANCE_METERS)
+            .build()
+
+        val callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val location = result.lastLocation ?: return
+                liveCoordinates = UserCoordinates(
+                    latitude = location.latitude,
+                    longitude = location.longitude
+                )
+            }
+        }
+
+        fusedClient.requestLocationUpdates(
+            locationRequest,
+            callback,
+            Looper.getMainLooper()
+        )
+
+        onDispose {
+            fusedClient.removeLocationUpdates(callback)
+        }
+    }
+
+    return liveCoordinates
+}
+
+private fun hasAnyLocationPermission(context: Context): Boolean {
+    val hasFineLocation = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    val hasCoarseLocation = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    return hasFineLocation || hasCoarseLocation
 }
 
 @Composable
@@ -734,6 +842,7 @@ private fun EmptyMapScreen(
 private fun GoogleMapsStoreMap(
     results: List<ProductSearchResult>,
     userCoordinates: UserCoordinates?,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     modifier: Modifier = Modifier
 ) {
     val userLocation = remember(userCoordinates) {
@@ -747,8 +856,166 @@ private fun GoogleMapsStoreMap(
             LatLng(it.latitude, it.longitude)
         } ?: LatLng(-14.07, -75.73)
     }
+    val markerItems = remember(results) {
+        buildMapStoreMarkers(results)
+    }
 
     val mapCenter = userLocation ?: fallbackLocation
+    val visiblePoints = remember(userLocation, markerItems) {
+        buildList {
+            userLocation?.let { add(it) }
+            markerItems.forEach { item ->
+                add(item.position)
+            }
+        }.distinctBy { point ->
+            "${point.latitude},${point.longitude}"
+        }
+    }
+    val cameraTargetKey = remember(visiblePoints) {
+        visiblePoints.joinToString(separator = "|") { point ->
+            "${point.latitude},${point.longitude}"
+        }
+    }
+    val density = LocalDensity.current
+    val cameraPaddingPx = with(density) {
+        MAP_CAMERA_BOUNDS_PADDING_DP.roundToPx()
+    }
+    val userLocationDotSizePx = with(density) {
+        USER_LOCATION_DOT_SIZE_DP.roundToPx()
+    }
+    val storePriceMarkerWidthPx = with(density) {
+        STORE_PRICE_MARKER_WIDTH_DP.roundToPx()
+    }
+    val storePriceMarkerHeightPx = with(density) {
+        STORE_PRICE_MARKER_HEIGHT_DP.roundToPx()
+    }
+    val storeFeaturedMarkerWidthPx = with(density) {
+        STORE_FEATURED_MARKER_WIDTH_DP.roundToPx()
+    }
+    val storeFeaturedMarkerHeightPx = with(density) {
+        STORE_FEATURED_MARKER_HEIGHT_DP.roundToPx()
+    }
+    val storeDotMarkerWidthPx = with(density) {
+        STORE_DOT_MARKER_WIDTH_DP.roundToPx()
+    }
+    val storeDotMarkerHeightPx = with(density) {
+        STORE_DOT_MARKER_HEIGHT_DP.roundToPx()
+    }
+    val storesByPrice = remember(results) {
+        results.sortedWith(
+            compareBy<ProductSearchResult> { it.price }
+                .thenBy { it.distanceKm }
+                .thenBy { it.storeName }
+        )
+    }
+    val topPriceStoreIds = remember(storesByPrice) {
+        storesByPrice
+            .take(MAP_VISIBLE_PRICE_MARKER_LIMIT)
+            .map { it.storeProductId }
+            .toSet()
+    }
+    var selectedStoreProductId by remember { mutableStateOf<String?>(null) }
+    val highlightedStoreProductId = selectedStoreProductId ?: storesByPrice.firstOrNull()?.storeProductId
+    val markerTransition = remember { Animatable(1f) }
+    var previousHighlightedStoreProductId by remember { mutableStateOf<String?>(null) }
+    var lastHighlightedStoreProductId by remember { mutableStateOf(highlightedStoreProductId) }
+    val markerTransitionFrame = (markerTransition.value * MARKER_ANIMATION_STEPS)
+        .roundToInt()
+        .coerceIn(0, MARKER_ANIMATION_STEPS)
+    val markerTransitionProgress = markerTransitionFrame / MARKER_ANIMATION_STEPS.toFloat()
+
+    LaunchedEffect(highlightedStoreProductId) {
+        if (highlightedStoreProductId != lastHighlightedStoreProductId) {
+            previousHighlightedStoreProductId = lastHighlightedStoreProductId
+            lastHighlightedStoreProductId = highlightedStoreProductId
+            markerTransition.snapTo(0f)
+            markerTransition.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 260,
+                    easing = FastOutSlowInEasing
+                )
+            )
+        }
+    }
+
+    LaunchedEffect(results) {
+        if (selectedStoreProductId != null && results.none { it.storeProductId == selectedStoreProductId }) {
+            selectedStoreProductId = null
+        }
+    }
+
+    var mapLoaded by remember { mutableStateOf(false) }
+    val userLocationIcon = remember(mapLoaded, userLocationDotSizePx) {
+        if (mapLoaded) {
+            createUserLocationDotIcon(userLocationDotSizePx)
+        } else {
+            null
+        }
+    }
+    val storeDotIcon = remember(
+        mapLoaded,
+        storeDotMarkerWidthPx,
+        storeDotMarkerHeightPx
+    ) {
+        if (mapLoaded) {
+            createStoreDotMarkerIcon(
+                widthPx = storeDotMarkerWidthPx,
+                heightPx = storeDotMarkerHeightPx
+            )
+        } else {
+            null
+        }
+    }
+    val storePriceIcons = remember(
+        mapLoaded,
+        storesByPrice,
+        topPriceStoreIds,
+        highlightedStoreProductId,
+        previousHighlightedStoreProductId,
+        selectedStoreProductId,
+        markerTransitionFrame,
+        storePriceMarkerWidthPx,
+        storePriceMarkerHeightPx,
+        storeFeaturedMarkerWidthPx,
+        storeFeaturedMarkerHeightPx
+    ) {
+        if (!mapLoaded) {
+            emptyMap()
+        } else {
+            storesByPrice
+                .filter { item ->
+                    item.storeProductId in topPriceStoreIds ||
+                        item.storeProductId == highlightedStoreProductId ||
+                        item.storeProductId == previousHighlightedStoreProductId
+                }
+                .associate { item ->
+                    val isHighlighted = item.storeProductId == highlightedStoreProductId
+                    val isPreviousHighlighted = item.storeProductId == previousHighlightedStoreProductId &&
+                        item.storeProductId != highlightedStoreProductId &&
+                        markerTransitionProgress < 1f
+
+                    item.storeProductId to if (isHighlighted || isPreviousHighlighted) {
+                        createStoreFeaturedPriceMarkerIcon(
+                            price = formatMapPrice(item.price),
+                            widthPx = storeFeaturedMarkerWidthPx,
+                            heightPx = storeFeaturedMarkerHeightPx,
+                            animationProgress = if (isHighlighted) {
+                                markerTransitionProgress
+                            } else {
+                                1f - markerTransitionProgress
+                            }
+                        )
+                    } else {
+                        createStorePriceMarkerIcon(
+                            price = formatMapPrice(item.price),
+                            widthPx = storePriceMarkerWidthPx,
+                            heightPx = storePriceMarkerHeightPx
+                        )
+                    }
+                }
+        }
+    }
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(
             mapCenter,
@@ -756,13 +1023,39 @@ private fun GoogleMapsStoreMap(
         )
     }
 
-    LaunchedEffect(mapCenter) {
-        cameraPositionState.move(
-            CameraUpdateFactory.newLatLngZoom(
-                mapCenter,
-                MAP_DEFAULT_ZOOM
-            )
-        )
+    LaunchedEffect(mapLoaded, cameraTargetKey, cameraPaddingPx) {
+        if (!mapLoaded || visiblePoints.isEmpty()) {
+            return@LaunchedEffect
+        }
+
+        runCatching {
+            val cameraUpdate = if (visiblePoints.size == 1) {
+                CameraUpdateFactory.newLatLngZoom(
+                    visiblePoints.first(),
+                    MAP_DEFAULT_ZOOM
+                )
+            } else {
+                val boundsBuilder = LatLngBounds.Builder()
+                visiblePoints.forEach { point ->
+                    boundsBuilder.include(point)
+                }
+                CameraUpdateFactory.newLatLngBounds(
+                    boundsBuilder.build(),
+                    cameraPaddingPx
+                )
+            }
+
+            cameraPositionState.animate(cameraUpdate)
+        }.onFailure {
+            runCatching {
+                cameraPositionState.move(
+                    CameraUpdateFactory.newLatLngZoom(
+                        mapCenter,
+                        MAP_DEFAULT_ZOOM
+                    )
+                )
+            }
+        }
     }
 
     Box(
@@ -778,60 +1071,519 @@ private fun GoogleMapsStoreMap(
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
+            contentPadding = contentPadding,
             properties = MapProperties(),
             uiSettings = MapUiSettings(
                 compassEnabled = false,
                 mapToolbarEnabled = false,
                 zoomControlsEnabled = false
-            )
+            ),
+            onMapLoaded = {
+                mapLoaded = true
+            }
         ) {
             userLocation?.let { location ->
-                Circle(
-                    center = location,
-                    fillColor = Color(0xFF1CD5FF).copy(alpha = 0.28f),
-                    radius = 55.0,
-                    strokeColor = Color.Transparent,
-                    strokeWidth = 0f
-                )
-
-                Marker(
-                    state = MarkerState(position = location),
-                    title = "Tu ubicacion",
-                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
-                )
+                userLocationIcon?.let { icon ->
+                    Marker(
+                        state = MarkerState(position = location),
+                        title = "Tu ubicacion",
+                        icon = icon,
+                        anchor = Offset(0.5f, 0.5f),
+                        zIndex = 2f
+                    )
+                }
             }
 
-            val bestPriceStoreProductId = results.minByOrNull { it.price }?.storeProductId
-
-            results.forEach { item ->
-                val isBestPrice = item.storeProductId == bestPriceStoreProductId
-                val price = formatPrice(item.price)
+            markerItems.forEach { markerItem ->
+                val item = markerItem.result
+                val isHighlighted = item.storeProductId == highlightedStoreProductId
+                val isPreviousHighlighted = item.storeProductId == previousHighlightedStoreProductId &&
+                    item.storeProductId != highlightedStoreProductId &&
+                    markerTransitionProgress < 1f
+                val showPrice = item.storeProductId in topPriceStoreIds ||
+                    isHighlighted ||
+                    isPreviousHighlighted
+                val priceIcon = storePriceIcons[item.storeProductId]
+                val markerIcon = if (showPrice && priceIcon != null) {
+                    priceIcon
+                } else {
+                    storeDotIcon
+                }
 
                 Marker(
                     state = MarkerState(
-                        position = LatLng(
-                            item.latitude,
-                            item.longitude
-                        )
+                        position = markerItem.position
                     ),
                     title = item.storeName,
-                    snippet = if (isBestPrice) {
-                        "Mejor precio: $price"
-                    } else {
-                        "Precio: $price"
-                    },
-                    icon = BitmapDescriptorFactory.defaultMarker(
-                        if (isBestPrice) {
-                            BitmapDescriptorFactory.HUE_CYAN
-                        } else {
-                            BitmapDescriptorFactory.HUE_VIOLET
-                        }
-                    ),
-                    zIndex = if (isBestPrice) 1f else 0f
+                    snippet = "Precio: ${formatMapPrice(item.price)}",
+                    icon = markerIcon ?: BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_VIOLET),
+                    anchor = if (showPrice) Offset(0.5f, 1f) else Offset(0.5f, 0.5f),
+                    zIndex = if (isHighlighted || isPreviousHighlighted) 2f else if (showPrice) 1f else 0f,
+                    onClick = {
+                        selectedStoreProductId = item.storeProductId
+                        true
+                    }
                 )
             }
         }
     }
+}
+
+private data class MapStoreMarker(
+    val result: ProductSearchResult,
+    val position: LatLng
+)
+
+private fun buildMapStoreMarkers(results: List<ProductSearchResult>): List<MapStoreMarker> {
+    return results
+        .groupBy { item -> coordinateGroupKey(item.latitude, item.longitude) }
+        .flatMap { (_, groupedItems) ->
+            if (groupedItems.size == 1) {
+                groupedItems.map { item ->
+                    MapStoreMarker(
+                        result = item,
+                        position = LatLng(item.latitude, item.longitude)
+                    )
+                }
+            } else {
+                val sortedItems = groupedItems.sortedWith(
+                    compareBy<ProductSearchResult> { it.price }
+                        .thenBy { it.storeProductId }
+                )
+                val spreadMeters = when (sortedItems.size) {
+                    2 -> 34.0
+                    3 -> 38.0
+                    else -> 42.0
+                }
+                val startAngle = -PI / 2.0
+                val step = (2.0 * PI) / sortedItems.size
+
+                sortedItems.mapIndexed { index, item ->
+                    MapStoreMarker(
+                        result = item,
+                        position = offsetLatLng(
+                            latitude = item.latitude,
+                            longitude = item.longitude,
+                            distanceMeters = spreadMeters,
+                            angleRadians = startAngle + (step * index)
+                        )
+                    )
+                }
+            }
+        }
+}
+
+private fun coordinateGroupKey(latitude: Double, longitude: Double): String {
+    return "%.5f,%.5f".format(Locale.US, latitude, longitude)
+}
+
+private fun offsetLatLng(
+    latitude: Double,
+    longitude: Double,
+    distanceMeters: Double,
+    angleRadians: Double
+): LatLng {
+    val metersPerLatitudeDegree = 111_320.0
+    val latitudeRadians = latitude * PI / 180.0
+    val metersPerLongitudeDegree = (metersPerLatitudeDegree * cos(latitudeRadians))
+        .coerceAtLeast(20_000.0)
+    val latitudeOffset = (sin(angleRadians) * distanceMeters) / metersPerLatitudeDegree
+    val longitudeOffset = (cos(angleRadians) * distanceMeters) / metersPerLongitudeDegree
+
+    return LatLng(
+        latitude + latitudeOffset,
+        longitude + longitudeOffset
+    )
+}
+
+private fun createUserLocationDotIcon(sizePx: Int): BitmapDescriptor? {
+    val safeSizePx = sizePx.coerceAtLeast(28)
+    val center = safeSizePx / 2f
+    val bitmap = Bitmap.createBitmap(safeSizePx, safeSizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    paint.color = AndroidColor.argb(70, 0, 0, 0)
+    canvas.drawCircle(center, center, center - 1f, paint)
+
+    paint.color = AndroidColor.WHITE
+    canvas.drawCircle(center, center, center * 0.70f, paint)
+
+    paint.color = AndroidColor.rgb(26, 115, 232)
+    canvas.drawCircle(center, center, center * 0.46f, paint)
+
+    return runCatching {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }.getOrNull()
+}
+
+private fun createStorePriceMarkerIcon(
+    price: String,
+    widthPx: Int,
+    heightPx: Int
+): BitmapDescriptor? {
+    val safeWidthPx = widthPx.coerceAtLeast(94)
+    val safeHeightPx = heightPx.coerceAtLeast(46)
+    val bitmap = Bitmap.createBitmap(safeWidthPx, safeHeightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val purple = AndroidColor.rgb(121, 0, 243)
+    val darkPurple = AndroidColor.rgb(88, 0, 176)
+    val softPurple = AndroidColor.rgb(249, 243, 255)
+
+    val pointerHeight = safeHeightPx * 0.20f
+    val pillBottom = safeHeightPx - pointerHeight
+    val centerX = safeWidthPx / 2f
+
+    val shadowRect = RectF(5f, 7f, safeWidthPx - 5f, pillBottom + 1f)
+    paint.style = Paint.Style.FILL
+    paint.color = AndroidColor.argb(30, 44, 47, 48)
+    canvas.drawRoundRect(shadowRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+
+    val pillRect = RectF(3f, 2f, safeWidthPx - 3f, pillBottom)
+    paint.color = softPurple
+    canvas.drawRoundRect(pillRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 2.4f
+    paint.color = AndroidColor.argb(210, 121, 0, 243)
+    canvas.drawRoundRect(pillRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+    paint.style = Paint.Style.FILL
+
+    val pointerPath = Path().apply {
+        moveTo(centerX - 9f, pillBottom - 1f)
+        lineTo(centerX, safeHeightPx - 2f)
+        lineTo(centerX + 9f, pillBottom - 1f)
+        close()
+    }
+    paint.color = softPurple
+    canvas.drawPath(pointerPath, paint)
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 2.4f
+    paint.color = AndroidColor.argb(210, 121, 0, 243)
+    canvas.drawPath(pointerPath, paint)
+    paint.style = Paint.Style.FILL
+
+    paint.style = Paint.Style.FILL
+    paint.textAlign = Paint.Align.CENTER
+    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    paint.color = darkPurple
+    paint.textSize = fitTextSize(
+        paint = paint,
+        text = price,
+        startSize = 30f,
+        minimumSize = 20f,
+        maxWidth = safeWidthPx - 14f
+    )
+    val textY = pillRect.centerY() - ((paint.descent() + paint.ascent()) / 2f)
+    canvas.drawText(price, pillRect.centerX(), textY, paint)
+
+    return runCatching {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }.getOrNull()
+}
+
+private fun createStoreFeaturedPriceMarkerIcon(
+    price: String,
+    widthPx: Int,
+    heightPx: Int,
+    animationProgress: Float = 1f
+): BitmapDescriptor? {
+    val safeWidthPx = widthPx.coerceAtLeast(148)
+    val safeHeightPx = heightPx.coerceAtLeast(60)
+    val bitmap = Bitmap.createBitmap(safeWidthPx, safeHeightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val purple = AndroidColor.rgb(121, 0, 243)
+    val darkPurple = AndroidColor.rgb(92, 0, 188)
+    val progress = animationProgress.coerceIn(0f, 1f)
+
+    val pointerHeight = safeHeightPx * 0.17f
+    val bubbleBottom = safeHeightPx - pointerHeight
+    val centerX = safeWidthPx / 2f
+    val scale = 0.20f + (0.80f * progress)
+    val settleOffsetY = (1f - progress) * (safeHeightPx * 0.42f)
+
+    canvas.save()
+    canvas.translate(0f, settleOffsetY)
+    canvas.scale(scale, scale, centerX, safeHeightPx - 2f)
+
+    val shadowRect = RectF(6f, 8f, safeWidthPx - 6f, bubbleBottom + 2f)
+    paint.style = Paint.Style.FILL
+    paint.color = AndroidColor.argb(42, 44, 47, 48)
+    canvas.drawRoundRect(shadowRect, bubbleBottom / 2f, bubbleBottom / 2f, paint)
+
+    val bubbleRect = RectF(3f, 2f, safeWidthPx - 3f, bubbleBottom)
+    paint.color = purple
+    canvas.drawRoundRect(bubbleRect, bubbleBottom / 2f, bubbleBottom / 2f, paint)
+
+    val pointerPath = Path().apply {
+        moveTo(centerX - 11f, bubbleBottom - 1f)
+        lineTo(centerX, safeHeightPx - 2f)
+        lineTo(centerX + 11f, bubbleBottom - 1f)
+        close()
+    }
+    canvas.drawPath(pointerPath, paint)
+
+    paint.textAlign = Paint.Align.LEFT
+    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    paint.color = AndroidColor.WHITE
+    paint.textSize = fitTextSize(
+        paint = paint,
+        text = price,
+        startSize = 31f,
+        minimumSize = 22f,
+        maxWidth = bubbleRect.width() - 78f
+    )
+
+    val iconRadius = 18f
+    val gap = 8f
+    val textWidth = paint.measureText(price)
+    val groupWidth = (iconRadius * 2f) + gap + textWidth
+    val iconCenterX = bubbleRect.left + ((bubbleRect.width() - groupWidth) / 2f) + iconRadius
+    val iconCenterY = bubbleRect.centerY()
+    paint.color = AndroidColor.WHITE
+    canvas.drawCircle(iconCenterX, iconCenterY, iconRadius, paint)
+
+    drawStoreGlyphOnLight(
+        canvas = canvas,
+        paint = paint,
+        centerX = iconCenterX,
+        centerY = iconCenterY,
+        size = 22f,
+        purple = darkPurple
+    )
+
+    val textLeft = iconCenterX + iconRadius + gap
+    paint.color = AndroidColor.WHITE
+    val textY = bubbleRect.centerY() - ((paint.descent() + paint.ascent()) / 2f)
+    canvas.drawText(price, textLeft, textY, paint)
+    canvas.restore()
+
+    return runCatching {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }.getOrNull()
+}
+
+private fun createStoreDotMarkerIcon(
+    widthPx: Int,
+    heightPx: Int
+): BitmapDescriptor? {
+    val safeWidthPx = widthPx.coerceAtLeast(28)
+    val safeHeightPx = heightPx.coerceAtLeast(18)
+    val bitmap = Bitmap.createBitmap(safeWidthPx, safeHeightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    val shadowRect = RectF(3f, 5f, safeWidthPx - 3f, safeHeightPx - 2f)
+    paint.style = Paint.Style.FILL
+    paint.color = AndroidColor.argb(24, 44, 47, 48)
+    canvas.drawRoundRect(shadowRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+
+    val dotRect = RectF(2f, 2f, safeWidthPx - 2f, safeHeightPx - 5f)
+    paint.color = AndroidColor.WHITE
+    canvas.drawRoundRect(dotRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 1.8f
+    paint.color = AndroidColor.argb(70, 44, 47, 48)
+    canvas.drawRoundRect(dotRect, safeHeightPx / 2f, safeHeightPx / 2f, paint)
+
+    return runCatching {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }.getOrNull()
+}
+
+private fun createStoreHighlightMarkerIcon(
+    label: String,
+    price: String,
+    widthPx: Int,
+    heightPx: Int
+): BitmapDescriptor? {
+    val safeWidthPx = widthPx.coerceAtLeast(320)
+    val safeHeightPx = heightPx.coerceAtLeast(142)
+    val markerPointerHeight = safeHeightPx * 0.18f
+    val bubbleBottom = safeHeightPx - markerPointerHeight
+    val centerX = safeWidthPx / 2f
+    val purple = AndroidColor.rgb(121, 0, 243)
+    val darkText = AndroidColor.rgb(44, 47, 48)
+    val mutedText = AndroidColor.rgb(107, 114, 128)
+
+    val bitmap = Bitmap.createBitmap(safeWidthPx, safeHeightPx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    val shadowRect = RectF(8f, 10f, safeWidthPx - 8f, bubbleBottom - 2f)
+    paint.color = AndroidColor.argb(40, 44, 47, 48)
+    canvas.drawRoundRect(shadowRect, 28f, 28f, paint)
+
+    val bubbleRect = RectF(5f, 4f, safeWidthPx - 5f, bubbleBottom - 9f)
+    paint.style = Paint.Style.FILL
+    paint.color = AndroidColor.WHITE
+    canvas.drawRoundRect(bubbleRect, 28f, 28f, paint)
+
+    val pointerPath = Path().apply {
+        moveTo(centerX - 22f, bubbleBottom - 15f)
+        lineTo(centerX, safeHeightPx - 5f)
+        lineTo(centerX + 22f, bubbleBottom - 15f)
+        close()
+    }
+    canvas.drawPath(pointerPath, paint)
+
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 5f
+    paint.color = purple
+    canvas.drawRoundRect(bubbleRect, 28f, 28f, paint)
+    canvas.drawPath(pointerPath, paint)
+    paint.style = Paint.Style.FILL
+
+    val iconCenterX = 45f
+    val iconCenterY = bubbleBottom / 2f - 2f
+    val iconRadius = 24f
+    paint.color = purple
+    canvas.drawCircle(iconCenterX, iconCenterY, iconRadius, paint)
+    drawStoreGlyph(
+        canvas = canvas,
+        paint = paint,
+        centerX = iconCenterX,
+        centerY = iconCenterY,
+        size = 30f,
+        purple = purple
+    )
+
+    val textLeft = iconCenterX + iconRadius + 16f
+    val textRight = safeWidthPx - 18f
+    val maxTextWidth = textRight - textLeft
+    val labelText = label.uppercase(Locale.US)
+
+    paint.textAlign = Paint.Align.LEFT
+    paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    paint.color = mutedText
+    paint.textSize = fitTextSize(
+        paint = paint,
+        text = labelText,
+        startSize = 22f,
+        minimumSize = 16f,
+        maxWidth = maxTextWidth
+    )
+    canvas.drawText(labelText, textLeft, iconCenterY - 4f, paint)
+
+    paint.color = darkText
+    paint.textSize = fitTextSize(
+        paint = paint,
+        text = price,
+        startSize = 34f,
+        minimumSize = 22f,
+        maxWidth = maxTextWidth
+    )
+    canvas.drawText(price, textLeft, iconCenterY + 32f, paint)
+
+    return runCatching {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
+    }.getOrNull()
+}
+
+private fun drawStoreGlyph(
+    canvas: Canvas,
+    paint: Paint,
+    centerX: Float,
+    centerY: Float,
+    size: Float,
+    purple: Int
+) {
+    paint.style = Paint.Style.FILL
+    paint.color = AndroidColor.WHITE
+
+    val roof = Path().apply {
+        moveTo(centerX - size * 0.52f, centerY - size * 0.12f)
+        lineTo(centerX, centerY - size * 0.48f)
+        lineTo(centerX + size * 0.52f, centerY - size * 0.12f)
+        close()
+    }
+    canvas.drawPath(roof, paint)
+
+    val body = RectF(
+        centerX - size * 0.42f,
+        centerY - size * 0.08f,
+        centerX + size * 0.42f,
+        centerY + size * 0.42f
+    )
+    canvas.drawRoundRect(body, 3f, 3f, paint)
+
+    paint.color = purple
+    val door = RectF(
+        centerX - size * 0.10f,
+        centerY + size * 0.15f,
+        centerX + size * 0.10f,
+        centerY + size * 0.42f
+    )
+    canvas.drawRoundRect(door, 2f, 2f, paint)
+
+    paint.color = AndroidColor.WHITE
+    canvas.drawRect(
+        centerX - size * 0.56f,
+        centerY - size * 0.02f,
+        centerX + size * 0.56f,
+        centerY + size * 0.06f,
+        paint
+    )
+}
+
+private fun drawStoreGlyphOnLight(
+    canvas: Canvas,
+    paint: Paint,
+    centerX: Float,
+    centerY: Float,
+    size: Float,
+    purple: Int
+) {
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = size * 0.10f
+    paint.strokeCap = Paint.Cap.ROUND
+    paint.strokeJoin = Paint.Join.ROUND
+    paint.color = purple
+
+    val roof = Path().apply {
+        moveTo(centerX - size * 0.44f, centerY - size * 0.06f)
+        lineTo(centerX, centerY - size * 0.42f)
+        lineTo(centerX + size * 0.44f, centerY - size * 0.06f)
+    }
+    canvas.drawPath(roof, paint)
+
+    val body = RectF(
+        centerX - size * 0.34f,
+        centerY - size * 0.02f,
+        centerX + size * 0.34f,
+        centerY + size * 0.38f
+    )
+    canvas.drawRoundRect(body, 3f, 3f, paint)
+
+    paint.style = Paint.Style.FILL
+    val door = RectF(
+        centerX - size * 0.09f,
+        centerY + size * 0.16f,
+        centerX + size * 0.09f,
+        centerY + size * 0.38f
+    )
+    canvas.drawRoundRect(door, 2f, 2f, paint)
+}
+
+private fun fitTextSize(
+    paint: Paint,
+    text: String,
+    startSize: Float,
+    minimumSize: Float,
+    maxWidth: Float
+): Float {
+    var textSize = startSize
+    paint.textSize = textSize
+
+    while (textSize > minimumSize && paint.measureText(text) > maxWidth) {
+        textSize -= 1f
+        paint.textSize = textSize
+    }
+
+    return textSize
 }
 
 @Composable
@@ -1055,6 +1807,10 @@ private fun formatPrice(price: Double): String {
     return "s/ %.2f".format(Locale.US, price)
 }
 
+private fun formatMapPrice(price: Double): String {
+    return "S/%.2f".format(Locale.US, price)
+}
+
 private fun formatListPrice(price: Double): String {
     return "S/\n%.2f".format(Locale.US, price)
 }
@@ -1109,3 +1865,16 @@ private fun applySearchFilters(
 
 private const val MAX_FILTER_DISTANCE_KM = 3f
 private const val MAP_DEFAULT_ZOOM = 16f
+private const val LOCATION_UPDATE_INTERVAL_MILLIS = 3_000L
+private const val LOCATION_FASTEST_UPDATE_INTERVAL_MILLIS = 1_500L
+private const val LOCATION_MIN_UPDATE_DISTANCE_METERS = 5f
+private const val MAP_VISIBLE_PRICE_MARKER_LIMIT = 5
+private const val MARKER_ANIMATION_STEPS = 6
+private val USER_LOCATION_DOT_SIZE_DP = 30.dp
+private val STORE_FEATURED_MARKER_WIDTH_DP = 92.dp
+private val STORE_FEATURED_MARKER_HEIGHT_DP = 38.dp
+private val STORE_PRICE_MARKER_WIDTH_DP = 58.dp
+private val STORE_PRICE_MARKER_HEIGHT_DP = 30.dp
+private val STORE_DOT_MARKER_WIDTH_DP = 18.dp
+private val STORE_DOT_MARKER_HEIGHT_DP = 12.dp
+private val MAP_CAMERA_BOUNDS_PADDING_DP = 72.dp

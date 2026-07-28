@@ -67,7 +67,7 @@ fun FavoritesScreen(
                 .background(Background)
                 .padding(innerPadding)
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 16.dp)
         ) {
             FavoritesTitleBar()
 
@@ -123,8 +123,8 @@ private fun FavoritesTitleBar() {
     ) {
         BrandLogo(
             modifier = Modifier
-                .width(118.dp)
-                .height(36.dp)
+                .width(152.dp)
+                .height(38.dp)
         )
     }
 }
@@ -204,7 +204,7 @@ private fun FavoriteProductCard(
                 modifier = Modifier.size(42.dp)
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_favorite_24),
+                    painter = painterResource(id = R.drawable.ic_favorite_filled_24),
                     contentDescription = "Quitar de favoritos",
                     tint = Primary,
                     modifier = Modifier.size(24.dp)

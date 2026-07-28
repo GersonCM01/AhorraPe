@@ -106,7 +106,7 @@ fun ProfileScreen(
                 .background(Background)
                 .padding(innerPadding)
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             ProfileTopBar()
 
@@ -258,12 +258,12 @@ private fun ProfileTopBar() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(top = 12.dp),
+            .padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BrandLogo(
             modifier = Modifier
-                .width(126.dp)
+                .width(152.dp)
                 .height(38.dp)
         )
     }

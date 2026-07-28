@@ -7,10 +7,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.gerson.appahorrape.data.model.HomeCategoryShortcut
 import androidx.navigation.compose.rememberNavController
 import com.gerson.appahorrape.ui.screens.auth.LoginScreen
+import com.gerson.appahorrape.ui.screens.categories.CategoryProductsScreen
 import com.gerson.appahorrape.ui.screens.auth.RegisterScreen
 import com.gerson.appahorrape.ui.screens.categories.CategoriesScreen
 import com.gerson.appahorrape.ui.screens.favorites.FavoritesScreen
@@ -123,11 +127,17 @@ fun AppNavigation() {
                 onArrowClick = {
                     navController.navigate(Routes.CATEGORIES)
                 },
+                onCategoryClick = { category ->
+                    navController.navigate(Routes.categoryProducts(category.id))
+                },
                 onBottomItemClick = { item ->
                     goToBottomItem(item)
                 },
                 onSearchResults = {
                     navController.navigate(Routes.MAP)
+                },
+                onProfileClick = {
+                    navController.navigate(Routes.MY_DATA)
                 },
                 searchViewModel = searchViewModel
             )
@@ -137,6 +147,35 @@ fun AppNavigation() {
             CategoriesScreen(
                 onBackClick = {
                     navController.popBackStack()
+                },
+                onCategoryClick = { category ->
+                    navController.navigate(Routes.categoryProducts(category.id))
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
+                }
+            )
+        }
+
+        composable(
+            route = Routes.CATEGORY_PRODUCTS,
+            arguments = listOf(
+                navArgument("categoryId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val category = HomeCategoryShortcut.fromId(
+                backStackEntry.arguments?.getString("categoryId")
+            )
+
+            CategoryProductsScreen(
+                category = category,
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onBottomItemClick = { item ->
+                    goToBottomItem(item)
                 }
             )
         }

@@ -6,7 +6,8 @@ import com.gerson.appahorrape.R
 sealed class BottomNavItem(
     val route: String,
     val title: String,
-    @DrawableRes val iconRes: Int
+    @DrawableRes val iconRes: Int,
+    @DrawableRes val selectedIconRes: Int = iconRes
 ) {
     data object Search : BottomNavItem(
         route = Routes.HOME,
@@ -23,7 +24,8 @@ sealed class BottomNavItem(
     data object Favorites : BottomNavItem(
         route = Routes.FAVORITES,
         title = "Favoritos",
-        iconRes = R.drawable.ic_favorite_24
+        iconRes = R.drawable.ic_favorite_24,
+        selectedIconRes = R.drawable.ic_favorite_filled_24
     )
 
     data object Profile : BottomNavItem(

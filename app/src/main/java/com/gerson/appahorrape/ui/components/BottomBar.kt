@@ -65,8 +65,10 @@ fun BottomBar(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val iconRes = if (selected) item.selectedIconRes else item.iconRes
+
                     Icon(
-                        painter = painterResource(id = item.iconRes),
+                        painter = painterResource(id = iconRes),
                         contentDescription = item.title,
                         tint = if (selected) Primary else OnSurfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.size(23.dp)

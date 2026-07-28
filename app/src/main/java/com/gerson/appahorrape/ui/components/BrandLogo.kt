@@ -14,7 +14,7 @@ fun BrandLogo(
     contentDescription: String? = "AhorraPe"
 ) {
     Image(
-        painter = painterResource(id = R.drawable.logo_ahorrape),
+        painter = painterResource(id = R.drawable.logo_ahorrape_horizontal),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         alignment = Alignment.CenterStart,

@@ -8,6 +8,7 @@ object Routes {
 
     const val HOME = "home"
     const val CATEGORIES = "categories"
+    const val CATEGORY_PRODUCTS = "category_products/{categoryId}"
     const val MAP = "map"
     const val FAVORITES = "favorites"
     const val PROFILE = "profile"
@@ -17,4 +18,8 @@ object Routes {
     const val SECURITY = "security"
     const val SUPPORT = "support"
     const val NOTIFICATIONS = "notifications"
+
+    fun categoryProducts(categoryId: String): String {
+        return "category_products/$categoryId"
+    }
 }

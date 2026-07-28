@@ -24,8 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -41,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,7 +65,7 @@ enum class SearchSortOption(
 
 data class SearchFilters(
     val sortOption: SearchSortOption = SearchSortOption.LOWEST_PRICE,
-    val maxDistanceKm: Float = MAX_DISTANCE_KM,
+    val maxDistanceKm: Float = DEFAULT_DISTANCE_KM,
     val openNowOnly: Boolean = true
 )
 
@@ -84,7 +83,7 @@ fun SearchFiltersSheet(
         mutableStateOf(
             filters.copy(
                 maxDistanceKm = filters.maxDistanceKm.coerceIn(
-                    minimumValue = MIN_DISTANCE_KM,
+                    minimumValue = DEFAULT_DISTANCE_KM,
                     maximumValue = effectiveMaxDistanceKm
                 ),
                 openNowOnly = true
@@ -119,7 +118,7 @@ fun SearchFiltersSheet(
                     FiltersHeader(
                         onDismiss = onDismiss,
                         onReset = {
-                            draftFilters = SearchFilters(maxDistanceKm = effectiveMaxDistanceKm)
+                            draftFilters = SearchFilters(maxDistanceKm = DEFAULT_DISTANCE_KM)
                         }
                     )
 
@@ -312,12 +311,14 @@ private fun SortOptions(
 private fun FilterPill(
     text: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    centerContent: Boolean = false
 ) {
     val shape = RoundedCornerShape(24.dp)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .clickable { onClick() },
         color = if (selected) Primary else SurfaceContainerHigh,
@@ -328,7 +329,14 @@ private fun FilterPill(
             color = if (selected) OnPrimary else OnSurfaceVariant,
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
+            textAlign = if (centerContent) TextAlign.Center else TextAlign.Start,
+            modifier = if (centerContent) {
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 15.dp, vertical = 10.dp)
+            } else {
+                Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
+            }
         )
     }
 }
@@ -339,6 +347,8 @@ private fun DistanceRange(
     maxDistanceKm: Float,
     onDistanceChange: (Float) -> Unit
 ) {
+    val distanceOptions = listOf(1f, 2f, 3f).filter { it <= maxDistanceKm }
+
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -358,36 +368,20 @@ private fun DistanceRange(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Slider(
-            value = distanceKm,
-            onValueChange = onDistanceChange,
-            valueRange = MIN_DISTANCE_KM..maxDistanceKm,
-            colors = SliderDefaults.colors(
-                thumbColor = Primary,
-                activeTrackColor = Primary.copy(alpha = 0.25f),
-                inactiveTrackColor = SurfaceContainerHigh
-            )
-        )
-
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "100M",
-                color = OnSurfaceVariant,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Text(
-                text = formatDistance(maxDistanceKm).uppercase(Locale.US),
-                color = OnSurfaceVariant,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-            )
+            distanceOptions.forEach { option ->
+                FilterPill(
+                    text = formatDistance(option),
+                    selected = distanceKm == option,
+                    onClick = { onDistanceChange(option) },
+                    modifier = Modifier.weight(1f),
+                    centerContent = true
+                )
+            }
         }
     }
 }
@@ -459,7 +453,7 @@ private fun OpenNowToggle(
     }
 }
 
-private const val MIN_DISTANCE_KM = 0.1f
+private const val DEFAULT_DISTANCE_KM = 1f
 private const val MAX_DISTANCE_KM = 3f
 
 private fun formatDistance(distanceKm: Float): String {

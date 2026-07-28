@@ -37,18 +37,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gerson.appahorrape.R
+import com.gerson.appahorrape.data.model.HomeCategoryShortcut
 import com.gerson.appahorrape.navigation.BottomNavItem
 import com.gerson.appahorrape.ui.components.BrandLogo
 import com.gerson.appahorrape.ui.components.BottomBar
@@ -64,18 +70,23 @@ import com.gerson.appahorrape.utils.UserCoordinates
 import com.gerson.appahorrape.viewmodel.SearchViewModel
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun HomeScreen(
     resetSearchKey: Int = 0,
     onArrowClick: () -> Unit = {},
+    onCategoryClick: (HomeCategoryShortcut) -> Unit = {},
     onBottomItemClick: (BottomNavItem) -> Unit = {},
     onSearchResults: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
     searchViewModel: SearchViewModel = viewModel()
 ) {
     var searchText by rememberSaveable { mutableStateOf("") }
     var pendingNavigation by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
 
     val loading by searchViewModel.loading.collectAsState()
@@ -130,7 +141,9 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            HomeTopBar()
+            HomeTopBar(
+                onProfileClick = onProfileClick
+            )
 
             Spacer16()
 
@@ -146,6 +159,9 @@ fun HomeScreen(
                     searchViewModel.clearMessage()
                 },
                 onSearchClick = {
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+
                     scope.launch {
                         if (searchText.trim().isEmpty()) {
                             searchViewModel.clearResults()
@@ -179,7 +195,8 @@ fun HomeScreen(
             Spacer12()
 
             CategoriesGrid(
-                onArrowClick = onArrowClick
+                onArrowClick = onArrowClick,
+                onCategoryClick = onCategoryClick
             )
 
             Spacer24()
@@ -247,7 +264,9 @@ private fun SearchUnavailableDialog(
 }
 
 @Composable
-private fun HomeTopBar() {
+private fun HomeTopBar(
+    onProfileClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -257,7 +276,7 @@ private fun HomeTopBar() {
     ) {
         BrandLogo(
             modifier = Modifier
-                .width(126.dp)
+                .width(152.dp)
                 .height(38.dp)
         )
 
@@ -266,6 +285,8 @@ private fun HomeTopBar() {
         Box(
             modifier = Modifier
                 .size(42.dp)
+                .clip(CircleShape)
+                .clickable { onProfileClick() }
                 .background(
                     color = SurfaceContainerLowest,
                     shape = CircleShape
@@ -393,7 +414,8 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun CategoriesGrid(
-    onArrowClick: () -> Unit
+    onArrowClick: () -> Unit,
+    onCategoryClick: (HomeCategoryShortcut) -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -402,13 +424,16 @@ private fun CategoriesGrid(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         CategoryCardLarge(
-            title = "Frutas &\nVerduras",
+            title = "Frutas y\nVerduras",
             modifier = Modifier
                 .weight(1f)
                 .fillMaxSize(),
             background = Color(0xFFEEDFF6),
             badge = "🍎",
-            badgeColor = Color(0xFFFF6B6B).copy(alpha = 0.28f)
+            badgeColor = Color(0xFFFF6B6B).copy(alpha = 0.28f),
+            onClick = {
+                onCategoryClick(HomeCategoryShortcut.FRUITS_AND_VEGETABLES)
+            }
         )
 
         Column(
@@ -424,7 +449,10 @@ private fun CategoriesGrid(
                     .weight(1f),
                 background = Color(0xFFD8F1FA),
                 badge = "🐾",
-                badgeColor = Color(0xFF4A90E2).copy(alpha = 0.28f)
+                badgeColor = Color(0xFF4A90E2).copy(alpha = 0.28f),
+                onClick = {
+                    onCategoryClick(HomeCategoryShortcut.PETS)
+                }
             )
 
             Row(
@@ -434,7 +462,10 @@ private fun CategoriesGrid(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 DrinksCard(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        onCategoryClick(HomeCategoryShortcut.DRINKS)
+                    }
                 )
 
                 ArrowCard(
@@ -452,11 +483,15 @@ private fun CategoryCardLarge(
     modifier: Modifier,
     background: Color,
     badge: String,
-    badgeColor: Color
+    badgeColor: Color,
+    onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(24.dp)
+
     Surface(
+        onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = shape,
         color = background
     ) {
         Box(
@@ -484,11 +519,15 @@ private fun CategoryCardLarge(
 
 @Composable
 private fun DrinksCard(
-    modifier: Modifier
+    modifier: Modifier,
+    onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
+
     Surface(
+        onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        shape = shape,
         color = Color(0xFFF1DDF2)
     ) {
         Column(
@@ -508,9 +547,15 @@ private fun DrinksCard(
             Text(
                 text = "Bebidas",
                 color = OnSurface,
-                fontSize = 15.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 8.dp)
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
             )
         }
     }
@@ -521,9 +566,12 @@ private fun ArrowCard(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
+
     Surface(
-        modifier = modifier.clickable { onClick() },
-        shape = RoundedCornerShape(22.dp),
+        onClick = onClick,
+        modifier = modifier,
+        shape = shape,
         color = Color(0xFFE4E5E8)
     ) {
         Box(
